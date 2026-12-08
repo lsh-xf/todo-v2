@@ -275,7 +275,7 @@ code([
 ])
 
 h2("4. 运行截图")
-picture("w14-todos.png", "图 1  TodoPage 加了两条「任务A」：列表 2 条，页脚「共 2 条 · 未完成 2 条」")
+picture("w14-todos-back.png", "图 1  TodoPage 两条任务A；此帧摄于 ArchivePage 加过任务B 之后，仍无任务B")
 picture("w14-archive.png", "图 2  ArchivePage 只有自己加的「任务B」：任务A 一条都没有出现，页脚「共 1 条」")
 
 h2("5. 踩的坑（选填）")
