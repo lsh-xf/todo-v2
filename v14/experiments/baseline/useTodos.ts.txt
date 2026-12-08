@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import type { Todo } from '../types';
+
+export interface UseTodosApi {
+  todos: Todo[];
+  addTodo: (text: string) => void;
+  toggleTodo: (id: number) => void;
+  removeTodo: (id: number) => void;
+}
+
+/**
+ * 只封装增删改的状态逻辑，不负责持久化：
+ * 初始数据由调用方决定（TodoPage 传 loadTodos 惰性读盘，ArchivePage 传空数组），
+ * 存盘也由页面自己用 useEffect 做。Hook 管逻辑，页面管数据从哪来、到哪去。
+ */
+export function useTodos(initialTodos: Todo[] | (() => Todo[]) = []): UseTodosApi {
+  const [todos, setTodos] = useState<Todo[]>(initialTodos);
+
+  function addTodo(text: string) {
+    setTodos((prev) => [...prev, { id: Date.now(), text, completed: false }]);
+  }
+
+  function toggleTodo(id: number) {
+    setTodos((prev) =>
+      prev.map((todo) => (todo.id === id ? { ...todo, completed: !todo.completed } : todo)),
+    );
+  }
+
+  function removeTodo(id: number) {
+    setTodos((prev) => prev.filter((todo) => todo.id !== id));
+  }
+
+  return { todos, addTodo, toggleTodo, removeTodo };
+}
