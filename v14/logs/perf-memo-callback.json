@@ -1,0 +1,13 @@
+{
+  "label": "memo-callback",
+  "typed": "abcde",
+  "taskCount": 3,
+  "elapsedMs": 804,
+  "renders": {
+    "TodoPage": 5,
+    "TodoList": 5,
+    "TodoItem": 0
+  },
+  "totalRenderLines": 10,
+  "itemDetail": []
+}

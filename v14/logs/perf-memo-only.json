@@ -1,0 +1,20 @@
+{
+  "label": "memo-only",
+  "typed": "abcde",
+  "taskCount": 3,
+  "elapsedMs": 834,
+  "renders": {
+    "TodoPage": 5,
+    "TodoList": 5,
+    "TodoItem": 15
+  },
+  "totalRenderLines": 25,
+  "itemDetail": [
+    "[render] TodoItem 1796711206910 任务一",
+    "[render] TodoItem 1796711206941 任务二",
+    "[render] TodoItem 1796711206985 任务三",
+    "[render] TodoItem 1796711206910 任务一",
+    "[render] TodoItem 1796711206941 任务二",
+    "[render] TodoItem 1796711206985 任务三"
+  ]
+}

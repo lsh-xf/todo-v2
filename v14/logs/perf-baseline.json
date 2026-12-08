@@ -1,0 +1,20 @@
+{
+  "label": "baseline",
+  "typed": "abcde",
+  "taskCount": 3,
+  "elapsedMs": 799,
+  "renders": {
+    "TodoPage": 5,
+    "TodoList": 5,
+    "TodoItem": 15
+  },
+  "totalRenderLines": 25,
+  "itemDetail": [
+    "[render] TodoItem 1796710985589 任务一",
+    "[render] TodoItem 1796710985623 任务二",
+    "[render] TodoItem 1796710985658 任务三",
+    "[render] TodoItem 1796710985589 任务一",
+    "[render] TodoItem 1796710985623 任务二",
+    "[render] TodoItem 1796710985658 任务三"
+  ]
+}
