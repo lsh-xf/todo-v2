@@ -493,7 +493,7 @@ label("① AI 是否把「逻辑复用」误认为「状态共享」？两次调
 para_indent(
     "结论部分它没有误判：明确说了不会自动共享，也点出「复用函数定义不是复用数据」，和我提问前的判断一致。"
     "两次调用确实各自建立独立 State——实测能对上：TodoPage 加了两条任务A 之后切到 /archive，列表是空的"
-    "（图 2 的空状态就是这一刻），localStorage 里只有任务A 的两条；ArchivePage 加任务B 后 localStorage 没变，"
+    "（图 4 就是这一刻），localStorage 里只有任务A 的两条；ArchivePage 加任务B 后 localStorage 没变，"
     "切回 /todos 也只有任务A。"
 )
 para_indent(
@@ -552,8 +552,8 @@ make_table(
     "表 2  状态独立与功能验证结果",
 )
 picture(
-    "w14-todos-back.png",
-    "图 4  在 ArchivePage 加过任务B 之后切回 TodoPage：仍然只有任务A，任务B 没有过来",
+    "w14-archive-empty.png",
+    "图 4  TodoPage 已有两条任务A 时切到 ArchivePage：列表为空、页脚「共 0 条」",
 )
 body(
     "共享状态应该把状态来源调整到哪：放到两页最近的共同祖先。本项目里两个页面都是 <Routes> 下的兄弟节点，"

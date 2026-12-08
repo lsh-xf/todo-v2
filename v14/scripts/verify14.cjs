@@ -56,6 +56,9 @@ fs.mkdirSync(outDir, { recursive: true });
   await page.waitForSelector('.page-note');
   r.archiveAfterTodosTexts = await page.locator('.todo-text').allTextContents();
   r.archiveEmptyBeforeAdd = await page.locator('.empty').count();
+  // 这一张是任务3 的直接证据：TodoPage 有两条任务A 时，归档页是空的
+  await settle();
+  await page.screenshot({ path: path.join(outDir, 'w14-archive-empty.png') });
 
   for (const t of ['任务B-打草稿']) {
     await page.fill('.todo-input', t);
