@@ -57,6 +57,8 @@ const TYPE_TEXT = 'abcde';
     },
     totalRenderLines: lines.length,
     itemDetail: lines.filter((l) => l.startsWith('[render] TodoItem ')).slice(0, 6),
+    // 保留原始输出，报告里要贴的是真实终端文字，不是复述
+    allLines: lines,
   };
 
   fs.writeFileSync(path.join(outDir, `perf-${label}.json`), JSON.stringify(result, null, 2));

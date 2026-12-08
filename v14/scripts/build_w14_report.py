@@ -104,12 +104,16 @@ def para_indent(text):
     return add(text, indent=True, sa=4.5)
 
 
-def code(lines):
+def code(lines, keep=False):
     last = None
     for line in lines:
         last = add(line if line else " ", kind="code", size=9.5, font="Consolas", bold=False, sa=0)
+        if keep:
+            # 整段绑定：不让 Word 从中间切开一个代码块
+            last.paragraph_format.keep_with_next = True
     if last is not None:
         last.paragraph_format.space_after = Pt(7)
+        last.paragraph_format.keep_with_next = False
 
 
 def quote(lines):
@@ -316,6 +320,36 @@ body(
     "观察方式：把三处日志统一走 src/devLog.ts 的 traceRender（一个开关控制，不散落 console.log），"
     "然后用 Playwright 在任务输入框里逐字敲 5 个键（每键间隔 60ms），统计各类日志的行数。"
     "为了分清三项优化各自的贡献，我把它拆成四组分别构建、分别测量（优化前的三个文件留档在 experiments/baseline/）："
+)
+label("优化前，控制台原文（此处贴前两个键，实际共 25 行 = 5 个键 × 5 行）：")
+code(
+    [
+        "[render] TodoPage todos=3 text=1",
+        "[render] TodoList count=3",
+        "[render] TodoItem 1796712552638 任务一",
+        "[render] TodoItem 1796712552675 任务二",
+        "[render] TodoItem 1796712552722 任务三",
+        "[render] TodoPage todos=3 text=2",
+        "[render] TodoList count=3",
+        "[render] TodoItem 1796712552638 任务一",
+        "[render] TodoItem 1796712552675 任务二",
+        "[render] TodoItem 1796712552722 任务三",
+    ]
+)
+label("优化后，控制台原文（全部 10 行 = 5 个键 × 2 行，TodoItem 一次都没执行）：")
+code(
+    [
+        "[render] TodoPage todos=3 text=1",
+        "[render] TodoList count=3",
+        "[render] TodoPage todos=3 text=2",
+        "[render] TodoList count=3",
+        "[render] TodoPage todos=3 text=3",
+        "[render] TodoList count=3",
+        "[render] TodoPage todos=3 text=4",
+        "[render] TodoList count=3",
+        "[render] TodoPage todos=3 text=5",
+        "[render] TodoList count=3",
+    ]
 )
 make_table(
     ["配置", "TodoPage", "TodoList", "TodoItem", "日志总行"],
@@ -565,6 +599,23 @@ body(
     "功能 / 性能 / 类型三项结果：功能见表 2，八项全通过，运行时零错误；性能见表 1，"
     "打字引发的 TodoItem 渲染从 15 次降到 0 次；类型检查 npx tsc --noEmit 无任何输出、退出码 0，"
     "npm run build 通过，46 modules transformed、dist/assets/index-DiO7PsU_.js 171.45 kB（gzip 56.30 kB）。"
+)
+label("终端原文（v14 目录下执行；只省掉了 transforming / rendering / computing 三行进度提示）：")
+code(
+    [
+        "$ npx tsc --noEmit",
+        "$ echo $?",
+        "0                     ← 无任何输出，即零类型错误",
+        "",
+        "$ npm run build",
+        "vite v5.4.21 building for production...",
+        "✓ 46 modules transformed.",
+        "dist/index.html                   0.72 kB │ gzip:  0.46 kB",
+        "dist/assets/index-D7obPgs4.css    5.41 kB │ gzip:  1.50 kB",
+        "dist/assets/index-DiO7PsU_.js   171.45 kB │ gzip: 56.30 kB",
+        "✓ built in 1.97s",
+    ],
+    keep=True,
 )
 
 h2("5. 我的处置：接受、修改还是拒绝？")
