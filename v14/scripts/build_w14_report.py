@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """按 W11/W13 同一套版式，生成第14周 AI 协作日志。"""
+import os
+
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -9,6 +11,7 @@ from docx.shared import Inches, Pt
 
 OUT = r"E:\webppt\刘仕豪2024150223AI协作日志W14.docx"
 SHOT = r"E:\webppt\todo-v4\shots"
+CACHE = os.path.join(SHOT, "_report")
 
 doc = Document()
 sec = doc.sections[0]
@@ -105,15 +108,29 @@ def para_indent(text):
 
 
 def code(lines, keep=False):
-    last = None
-    for line in lines:
-        last = add(line if line else " ", kind="code", size=9.5, font="Consolas", bold=False, sa=0)
-        if keep:
-            # 整段绑定：不让 Word 从中间切开一个代码块
-            last.paragraph_format.keep_with_next = True
-    if last is not None:
-        last.paragraph_format.space_after = Pt(7)
-        last.paragraph_format.keep_with_next = False
+    """整段代码放进一个段落，行间用软换行（w:br）。
+    一行一个带底纹的段落会让 converter 逐个算背景框，几百个下来明显变慢。"""
+    p = doc.add_paragraph()
+    pf = p.paragraph_format
+    pf.space_before = Pt(0)
+    pf.space_after = Pt(7)
+    pf.line_spacing = 1.0
+    if keep:
+        pf.keep_together = True
+    pPr = p._p.get_or_add_pPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), "F2F3F5")
+    pPr.append(shd)
+    for i, line in enumerate(lines):
+        run = p.add_run(line if line else " ")
+        run.font.name = "Consolas"
+        run.font.size = Pt(9.5)
+        run._element.rPr.rFonts.set(qn("w:eastAsia"), "Consolas")
+        if i < len(lines) - 1:
+            run.add_break()
+    return p
 
 
 def quote(lines):
@@ -132,12 +149,28 @@ def no_split_rows(table, header=True):
             trPr.append(OxmlElement("w:tblHeader"))
 
 
+def _embedded(filename):
+    """把截图量化成 256 色再嵌进 docx：尺寸不变、观感不变，体积约降到四成。
+    原图留在 shots/ 里不动，转换用的副本放 shots/_report/。"""
+    os.makedirs(CACHE, exist_ok=True)
+    dst = os.path.join(CACHE, filename)
+    src = os.path.join(SHOT, filename)
+    if (not os.path.exists(dst)) or os.path.getmtime(dst) < os.path.getmtime(src):
+        from PIL import Image
+
+        im = Image.open(src).convert("RGB")
+        im.quantize(colors=256, method=Image.MEDIANCUT, dither=Image.NONE).save(
+            dst, "PNG", optimize=True
+        )
+    return dst
+
+
 def picture(filename, caption, width=4.0):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(2)
     p.paragraph_format.keep_with_next = True
-    p.add_run().add_picture(rf"{SHOT}\{filename}", width=Inches(width))
+    p.add_run().add_picture(_embedded(filename), width=Inches(width))
     add(caption, align=WD_ALIGN_PARAGRAPH.CENTER, size=10.5, font="Arial", sa=10)
 
 
