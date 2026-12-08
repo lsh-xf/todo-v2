@@ -141,7 +141,7 @@ def picture(filename, caption, width=4.0):
     add(caption, align=WD_ALIGN_PARAGRAPH.CENTER, size=10.5, font="Arial", sa=10)
 
 
-def make_table(headers, rows, widths, caption, center_cols=(0,), caption_text=None):
+def make_table(headers, rows, widths, caption, center_cols=(0,), caption_text=None, keep=False):
     table = doc.add_table(rows=1, cols=len(headers))
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -169,6 +169,12 @@ def make_table(headers, rows, widths, caption, center_cols=(0,), caption_text=No
             run.font.size = Pt(10.5)
             run.font.name = "Times New Roman"
     no_split_rows(table)
+    if keep:
+        # 整表绑定：不让表格被拆到两页（配合表头重复，跨页时也不会丢标题）
+        for row in table.rows:
+            for cell in row.cells:
+                for para in cell.paragraphs:
+                    para.paragraph_format.keep_with_next = True
     cap = add(caption, align=WD_ALIGN_PARAGRAPH.CENTER, size=10.5, font="Arial", sa=10)
     cap.paragraph_format.space_before = Pt(4)
     return table
@@ -281,6 +287,12 @@ code([
 h2("4. 运行截图")
 picture("w14-todos-back.png", "图 1  TodoPage 两条任务A；此帧摄于 ArchivePage 加过任务B 之后，仍无任务B")
 picture("w14-archive.png", "图 2  ArchivePage 只有自己加的「任务B」：任务A 一条都没有出现，页脚「共 1 条」")
+body(
+    "选做项也做了：DraftPage 作为第三个调用点，代码同样只有一行 useTodos()。图 3 是它加完「任务C」的样子——"
+    "此时 TodoPage 里躺着任务A、ArchivePage 加过任务B，这一页仍是干净的第三份数据，页脚「共 1 条」只数它自己的。"
+    "三份状态分别挂在三个组件位置的 Hook 记录上，谁都不认识谁。"
+)
+picture("w14-draft.png", "图 3  DraftPage（第三个调用点）只有自己的「任务C」，页脚「共 1 条 · 已写完 0 条」")
 
 h2("5. 踩的坑（选填）")
 label("坑一：Hook 里一旦掺进持久化，「状态独立」就验不出来了。")
@@ -289,12 +301,13 @@ para_indent(
     "TodoPage 的数据，两页看起来「共享」了——那不是 Hook 的功劳，是读盘读到了同一份数据。"
     "把持久化留在页面之后，ArchivePage 的 todos 才是真的从空数组开始，独立性才可验证。"
 )
-label("坑二：把 TodoForm 改成受控后，两个调用点都得跟着改。")
+label("坑二：把 TodoForm 改成受控后，所有调用点都得跟着改。")
 para_indent(
     "W13 的 TodoForm 是 onAdd 一个 Prop、text 在内部。改成 value / onChange / onSubmit 之后，"
-    "TodoPage 和 ArchivePage 两个调用点都必须传齐三个 Prop，少一个 tsc 直接报 props 不匹配。"
-    "这是「沿用已有 Props」这条约束的真实代价：共用组件的接口一改，所有调用方都要一起动。"
-    "代价可以接受，因为它换来的是任务 2 要观察的现象——输入状态回到页面层之后，打字才会牵动整个页面。"
+    "TodoPage、ArchivePage、DraftPage 三个调用点都必须传齐三个 Prop，少一个 tsc 直接报 props 不匹配。"
+    "这是「沿用已有 Props」这条约束的真实代价：共用组件的接口一改，所有调用方都要一起动，"
+    "调用点越多改得越多——这也正是「复用逻辑」与「复用组件」各自的成本。"
+    "代价可以接受，因为它换来的是任务 2 要观察的现象：输入状态回到页面层之后，打字才会牵动整个页面。"
 )
 label("坑三（设计取舍，不是缺陷）：ArchivePage 刷新就清空。")
 para_indent(
@@ -369,7 +382,30 @@ body(
 )
 body(
     "耗时方面，四组依次是 799 / 834 / 804 / 774 ms，差值全落在噪声里——5 个键本身就有 5×60=300ms 的"
-    "固定输入间隔，剩下的差异说明不了任何问题。所以本次只能用「渲染次数」当指标，不能说「用户感觉更快了」。"
+    "固定输入间隔，剩下的差异说明不了任何问题。所以从「输入手感」这一层看不出差别。"
+)
+label("再往下问一层：次数少了，提交时间少了没有？")
+body(
+    "不能只凭直觉。我在 TodoPage 外面套了一层 <Profiler id=\"TodoPage\" onRender={traceCommit}>，"
+    "让 React 自己在每次提交后报告 actualDuration。第一次加完却发现生产构建下回调了 0 次——"
+    "React 的生产版默认关闭 profiling，这组数据只能在开发模式采。"
+)
+body(
+    "开发模式还有 StrictMode 的双次执行，同一个动作的渲染次数是生产构建的两倍（表 1 里的 15 次，在这里变成 30 次），"
+    "两套数字不能混着看。同样的 3 条任务、同样敲 5 个键，Profiler 记录到的是："
+)
+code(
+    [
+        "优化前  5 次提交   合计 11.3 ms   单次最长 4.0 ms   平均 2.26 ms",
+        "优化后  5 次提交   合计  4.9 ms   单次最长 1.6 ms   平均 0.98 ms",
+    ],
+    keep=True,
+)
+body(
+    "提交耗时确实降了约 57%，方向和渲染次数一致。但绝对量级是毫秒：省下的 6 毫秒放在一次 800 ms 的输入过程里，"
+    "用户感知不到。这正是 PPT 第 31 页那条判断——「次数多但每次耗时很短」属于收益有限："
+    "能把 TodoItem 的 15 次执行砍成 0 次，却砍不掉那 1 毫秒。要让它变成能感觉到的优化，"
+    "前提是列表长到几十上百条。"
 )
 
 h2("2. 核心代码片段")
@@ -407,7 +443,7 @@ body(
     "优化不能改行为。这一段 useMemo 换掉的是「每次渲染都重新过滤」，换不掉过滤结果本身，"
     "所以单独留一张图核对：选中「已完成」时列表里只剩被勾选的那一条，与选中态一致。"
 )
-picture("w14-filter-done.png", "图 3  useMemo 的过滤结果：选中「已完成」只剩勾选的那条，与选中态一致")
+picture("w14-filter-done.png", "图 4  useMemo 的过滤结果：选中「已完成」只剩勾选的那条，与选中态一致")
 
 h2("3. 优化判断")
 label("① 重渲染次数是否减少？")
@@ -527,7 +563,7 @@ label("① AI 是否把「逻辑复用」误认为「状态共享」？两次调
 para_indent(
     "结论部分它没有误判：明确说了不会自动共享，也点出「复用函数定义不是复用数据」，和我提问前的判断一致。"
     "两次调用确实各自建立独立 State——实测能对上：TodoPage 加了两条任务A 之后切到 /archive，列表是空的"
-    "（图 4 就是这一刻），localStorage 里只有任务A 的两条；ArchivePage 加任务B 后 localStorage 没变，"
+    "（图 5 就是这一刻），localStorage 里只有任务A 的两条；ArchivePage 加任务B 后 localStorage 没变，"
     "切回 /todos 也只有任务A。"
 )
 para_indent(
@@ -573,21 +609,25 @@ body(
 make_table(
     ["检查项", "实测结果", "判定"],
     [
-        ["TodoPage 加两条任务A", "列表 2 条，localStorage 写入 2 条任务A", "通过"],
+        ["/todos 加两条任务A", "列表 2 条，localStorage 写入 2 条任务A", "通过"],
         ["切到 /archive", "列表为空，显示空状态文案，无任务A", "通过"],
-        ["ArchivePage 加任务B", "只有 1 条任务B，localStorage 仍是任务A 两条", "通过"],
-        ["切回 /todos", "仍是任务A 两条，无任务B", "通过"],
-        ["ArchivePage 刷新", "0 条（纯内存，未接持久化）", "通过"],
-        ["TodoPage 刷新", "2 条任务A 仍在", "通过"],
+        ["/archive 加任务B", "只有 1 条任务B，localStorage 仍是任务A 两条", "通过"],
+        ["切回 /todos（B 之后）", "仍是任务A 两条，无任务B", "通过"],
+        ["/archive 刷新", "0 条（纯内存，未接持久化）", "通过"],
+        ["/todos 刷新", "2 条任务A 仍在", "通过"],
+        ["切到 /draft", "列表为空，无任务A（第三份状态）", "通过"],
+        ["/draft 加任务C", "只有 1 条任务C；localStorage 未写入，仍是任务A", "通过"],
+        ["切回 /todos（C 之后）", "仍是任务A，无任务C", "通过"],
         ["过滤三档", "全部 2 / 未完成 1 / 已完成 1；删掉已完成那条后该视图为空", "通过"],
         ["运行时错误", "pageerror 与 console.error 合计 0 条", "通过"],
     ],
     [1.88, 3.52, 0.83],
     "表 2  状态独立与功能验证结果",
+    keep=True,
 )
 picture(
     "w14-archive-empty.png",
-    "图 4  TodoPage 已有两条任务A 时切到 ArchivePage：列表为空、页脚「共 0 条」",
+    "图 5  TodoPage 已有两条任务A 时切到 ArchivePage：列表为空、页脚「共 0 条」",
 )
 body(
     "共享状态应该把状态来源调整到哪：放到两页最近的共同祖先。本项目里两个页面都是 <Routes> 下的兄弟节点，"
@@ -596,9 +636,9 @@ body(
     "useTodos 拆成读 Context 的版本由需要共享的页面使用，ArchivePage 继续用它自己那份独立 state。"
 )
 body(
-    "功能 / 性能 / 类型三项结果：功能见表 2，八项全通过，运行时零错误；性能见表 1，"
+    "功能 / 性能 / 类型三项结果：功能见表 2，十一项全通过，运行时零错误；性能见表 1，"
     "打字引发的 TodoItem 渲染从 15 次降到 0 次；类型检查 npx tsc --noEmit 无任何输出、退出码 0，"
-    "npm run build 通过，46 modules transformed、dist/assets/index-DiO7PsU_.js 171.45 kB（gzip 56.30 kB）。"
+    "npm run build 通过，47 modules transformed、dist/assets/index-CcQTVE39.js 172.62 kB（gzip 56.74 kB）。"
 )
 label("终端原文（v14 目录下执行；只省掉了 transforming / rendering / computing 三行进度提示）：")
 code(
@@ -609,11 +649,11 @@ code(
         "",
         "$ npm run build",
         "vite v5.4.21 building for production...",
-        "✓ 46 modules transformed.",
+        "✓ 47 modules transformed.",
         "dist/index.html                   0.72 kB │ gzip:  0.46 kB",
         "dist/assets/index-D7obPgs4.css    5.41 kB │ gzip:  1.50 kB",
-        "dist/assets/index-DiO7PsU_.js   171.45 kB │ gzip: 56.30 kB",
-        "✓ built in 1.97s",
+        "dist/assets/index-CcQTVE39.js   172.62 kB │ gzip: 56.74 kB",
+        "✓ built in 1.91s",
     ],
     keep=True,
 )

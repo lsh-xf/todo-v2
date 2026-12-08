@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import NavBar from './components/NavBar';
 import { ThemeProvider } from './context/ThemeContext';
 import ArchivePage from './pages/ArchivePage';
+import DraftPage from './pages/DraftPage';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 import TodoPage from './pages/TodoPage';
@@ -18,6 +19,7 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/todos" element={<TodoPage />} />
           <Route path="/archive" element={<ArchivePage />} />
+          <Route path="/draft" element={<DraftPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>

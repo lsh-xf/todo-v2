@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Profiler, useEffect, useMemo, useState } from 'react';
 import TodoForm from '../components/TodoForm';
 import TodoList from '../components/TodoList';
-import { traceRender } from '../devLog';
+import { traceCommit, traceRender } from '../devLog';
 import { useTodos } from '../hooks/useTodos';
 import { loadTodos, saveTodos } from '../storage';
 import type { Todo } from '../types';
@@ -44,34 +44,38 @@ function TodoPage() {
   const remaining = todos.filter((todo) => !todo.completed).length;
 
   return (
-    <main className="app">
-      <header className="app-header">
-        <div>
-          <h1>待办清单</h1>
-          <p className="subtitle">useTodos 复用增删改 · 单 Effect 持久化</p>
+    // Profiler 只测量、不改变渲染：onRender 在每次提交后回调，
+    // 给出这次提交的 actualDuration，用来回答「次数少了，时间少了没有」。
+    <Profiler id="TodoPage" onRender={traceCommit}>
+      <main className="app">
+        <header className="app-header">
+          <div>
+            <h1>待办清单</h1>
+            <p className="subtitle">useTodos 复用增删改 · 单 Effect 持久化</p>
+          </div>
+        </header>
+
+        <TodoForm value={text} onChange={setText} onSubmit={handleSubmit} />
+
+        <div className="filter-bar">
+          {FILTER_LABELS.map((item) => (
+            <button
+              key={item.key}
+              className={`filter-btn${filter === item.key ? ' is-active' : ''}`}
+              onClick={() => setFilter(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
-      </header>
 
-      <TodoForm value={text} onChange={setText} onSubmit={handleSubmit} />
+        <TodoList todos={visibleTodos} onToggle={toggleTodo} onDelete={removeTodo} />
 
-      <div className="filter-bar">
-        {FILTER_LABELS.map((item) => (
-          <button
-            key={item.key}
-            className={`filter-btn${filter === item.key ? ' is-active' : ''}`}
-            onClick={() => setFilter(item.key)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <TodoList todos={visibleTodos} onToggle={toggleTodo} onDelete={removeTodo} />
-
-      <footer className="app-footer">
-        共 {todos.length} 条 · 未完成 {remaining} 条
-      </footer>
-    </main>
+        <footer className="app-footer">
+          共 {todos.length} 条 · 未完成 {remaining} 条
+        </footer>
+      </main>
+    </Profiler>
   );
 }
 

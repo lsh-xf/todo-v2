@@ -26,6 +26,9 @@ function NavBar() {
         <NavLink to="/archive" className={navClass}>
           归档
         </NavLink>
+        <NavLink to="/draft" className={navClass}>
+          草稿
+        </NavLink>
         <button className="btn-theme" onClick={toggleTheme}>
           {theme === 'light' ? '切换到深色' : '切换到浅色'}
         </button>

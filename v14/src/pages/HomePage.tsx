@@ -4,6 +4,7 @@ const ROUTES = [
   { path: '/', page: 'HomePage', desc: '当前页面' },
   { path: '/todos', page: 'TodoPage', desc: '待办清单，接持久化' },
   { path: '/archive', page: 'ArchivePage', desc: '归档演示页，纯内存' },
+  { path: '/draft', page: 'DraftPage', desc: '草稿演示页，第三个调用点' },
   { path: '*', page: 'NotFoundPage', desc: '兜底路由' },
 ];
 
@@ -38,6 +39,9 @@ function HomePage() {
         </Link>
         <Link className="btn-ghost" to="/archive">
           进入归档演示页
+        </Link>
+        <Link className="btn-ghost" to="/draft">
+          进入草稿演示页
         </Link>
         <Link className="btn-ghost" to="/no-such-page">
           测试兜底路由

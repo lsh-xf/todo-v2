@@ -113,6 +113,23 @@ fs.mkdirSync(outDir, { recursive: true });
   await page.click('.filter-btn:nth-child(1)');
   r.filterAllAfterDelete = await page.locator('.todo-item').count();
 
+  // ---------- 选做：草稿页是第三个调用点 ----------
+  await page.click('.nav-link[href="/draft"]');
+  await page.waitForSelector('.page-note');
+  r.draftEmptyBeforeAdd = await page.locator('.todo-item').count();
+  r.draftAfterTodosTexts = await page.locator('.todo-text').allTextContents();
+  await page.fill('.todo-input', '任务C');
+  await page.press('.todo-input', 'Enter');
+  r.draftTexts = await page.locator('.todo-text').allTextContents();
+  r.draftStorage = await page.evaluate(() => localStorage.getItem('todos'));
+  await settle();
+  await page.screenshot({ path: path.join(outDir, 'w14-draft.png') });
+
+  // 切回待办清单：仍只有任务A，任务C 没有混进来
+  await page.click('.nav-link[href="/todos"]');
+  await page.waitForSelector('.todo-form');
+  r.todosAfterDraft = await page.locator('.todo-text').allTextContents();
+
   r.runtimeErrors = errors;
   console.log(JSON.stringify(r, null, 2));
   await browser.close();
